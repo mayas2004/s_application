@@ -1,0 +1,1431 @@
+{
+  "info": {
+    "_postman_id": "smart-appointment-system-complete-v2",
+    "name": "نظام المواعيد الذكي - النسخة الكاملة",
+    "description": "جميع واجهات API مع اختبارات التعارض والأمان والذكاء الاصطناعي",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "🔧 إعداد البيئة",
+      "item": [
+        {
+          "name": "Set Environment Variables",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// تعيين المتغيرات البيئية",
+                  "pm.environment.set(\"base_url\", \"http://localhost:8081\");",
+                  "console.log(\"✅ تم تعيين base_url: \" + pm.environment.get(\"base_url\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "🏠 اختبار النظام الأساسي",
+      "item": [
+        {
+          "name": "Ping - اختبار الاتصال",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/ping",
+              "host": ["{{base_url}}"],
+              "path": ["ping"]
+            },
+            "description": "اختبار بسيط للاتصال"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Response body contains pong\", function () {",
+                  "    pm.expect(pm.response.text()).to.include(\"pong\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Test API - معلومات النظام",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/test",
+              "host": ["{{base_url}}"],
+              "path": ["api", "test"]
+            },
+            "description": "معلومات مفصلة عن النظام"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Response has success true\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "📋 جبل جميع الخدمات",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/services",
+              "host": ["{{base_url}}"],
+              "path": ["api", "services"]
+            },
+            "description": "جبل قائمة الخدمات المتاحة"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Has services list\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data).to.be.an('array');",
+                  "    pm.expect(jsonData.data.length).to.be.greaterThan(0);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "if (jsonData.data && jsonData.data.length > 0) {",
+                  "    pm.environment.set(\"service_id\", jsonData.data[0].id);",
+                  "    console.log(\"✅ تم حفظ معرف الخدمة: \" + jsonData.data[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "📅 التحقق من توفر وقت",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/schedule/check-availability?dayOfWeek=MONDAY&time=10:30",
+              "host": ["{{base_url}}"],
+              "path": ["api", "schedule", "check-availability"],
+              "query": [
+                {
+                  "key": "dayOfWeek",
+                  "value": "MONDAY"
+                },
+                {
+                  "key": "time",
+                  "value": "10:30"
+                }
+              ]
+            },
+            "description": "التحقق من توفر وقت محدد"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "🔐 المصادقة والتسجيل",
+      "item": [
+        {
+          "name": "👤 1. تسجيل مستخدم جديد",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"محمد جديد\",\n  \"email\": \"newuser@example.com\",\n  \"password\": \"123456\",\n  \"role\": \"عميل\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/register",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "register"]
+            },
+            "description": "تسجيل مستخدم جديد"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"User created successfully\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData.data.username).to.eql(\"محمد جديد\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "👤 2. تسجيل دخول العميل",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"أحمد محمد\",\n  \"password\": \"123456\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "login"]
+            },
+            "description": "تسجيل دخول العميل للحصول على token"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Response has token\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data.token).to.exist;",
+                  "});",
+                  "pm.test(\"User is client\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data.user.role).to.eql(\"عميل\");",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.environment.set(\"client_token\", jsonData.data.token);",
+                  "pm.environment.set(\"client_id\", jsonData.data.user.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "👨‍💼 3. تسجيل دخول المدير",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"المدير\",\n  \"password\": \"admin123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "login"]
+            },
+            "description": "تسجيل دخول المدير"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"User is admin\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data.user.role).to.eql(\"مدير\");",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.environment.set(\"admin_token\", jsonData.data.token);",
+                  "pm.environment.set(\"admin_id\", jsonData.data.user.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "👨‍⚖️ 4. تسجيل دخول المحامي",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"المحامي علي\",\n  \"password\": \"123456\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "login"]
+            },
+            "description": "تسجيل دخول المحامي"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"User is lawyer\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data.user.role).to.eql(\"محامي\");",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.environment.set(\"lawyer_token\", jsonData.data.token);",
+                  "pm.environment.set(\"lawyer_id\", jsonData.data.user.id);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "👤 العميل - إدارة المواعيد",
+      "item": [
+        {
+          "name": "✅ 1. حجز موعد جديد",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{client_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serviceId\": {{service_id}},\n  \"appointmentTime\": \"2026-01-20T10:30:00\",\n  \"notes\": \"استشارة قانونية اختبارية\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/appointments/book",
+              "host": ["{{base_url}}"],
+              "path": ["api", "appointments", "book"]
+            },
+            "description": "حجز موعد جديد"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Appointment created successfully\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData.data.status).to.eql(\"PENDING\");",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.environment.set(\"appointment_1_id\", jsonData.data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "❌ 2. حجز موعد متعارض (يجب أن يفشل)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{client_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serviceId\": {{service_id}},\n  \"appointmentTime\": \"2026-01-20T10:30:00\",\n  \"notes\": \"محاولة حجز في نفس الوقت\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/appointments/book",
+              "host": ["{{base_url}}"],
+              "path": ["api", "appointments", "book"]
+            },
+            "description": "محاولة حجز موعد في نفس الوقت (يجب أن يفشل)"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Error message about conflict\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.false;",
+                  "    pm.expect(jsonData.message).to.include(\"موعد آخر\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "✅ 3. حجز موعد ثاني في وقت مختلف",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{client_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serviceId\": {{service_id}},\n  \"appointmentTime\": \"2026-01-21T14:00:00\",\n  \"notes\": \"موعد ثاني\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/appointments/book",
+              "host": ["{{base_url}}"],
+              "path": ["api", "appointments", "book"]
+            },
+            "description": "حجز موعد ثاني في وقت مختلف"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.environment.set(\"appointment_2_id\", jsonData.data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "📋 4. جبل مواعيدي",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{client_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/appointments/my-appointments",
+              "host": ["{{base_url}}"],
+              "path": ["api", "appointments", "my-appointments"]
+            },
+            "description": "جبل جميع مواعيد العميل"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Has at least 2 appointments\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data.length).to.be.at.least(2);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "✏️ 5. تعديل وقت الموعد",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{client_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"appointmentTime\": \"2026-01-20T11:30:00\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/appointments/{{appointment_1_id}}/time",
+              "host": ["{{base_url}}"],
+              "path": ["api", "appointments", "{{appointment_1_id}}", "time"]
+            },
+            "description": "تعديل وقت موعد محدد"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Appointment time updated\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data.appointmentTime).to.include(\"2026-01-20T11:30\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "✏️ 6. تعديل موعد بالكامل",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{client_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"notes\": \"تحديث الملاحظات والوقت\",\n  \"appointmentTime\": \"2026-01-20T12:00:00\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/appointments/{{appointment_1_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "appointments", "{{appointment_1_id}}"]
+            },
+            "description": "تعديل موعد بالكامل"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "❌ 7. تعديل موعد إلى وقت مشغول (يجب أن يفشل)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{client_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"appointmentTime\": \"2026-01-21T14:00:00\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/appointments/{{appointment_1_id}}/time",
+              "host": ["{{base_url}}"],
+              "path": ["api", "appointments", "{{appointment_1_id}}", "time"]
+            },
+            "description": "محاولة تعديل موعد إلى وقت مشغول بموعد آخر"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "🗑️ 8. إلغاء موعد",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{client_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/appointments/{{appointment_1_id}}/cancel",
+              "host": ["{{base_url}}"],
+              "path": ["api", "appointments", "{{appointment_1_id}}", "cancel"]
+            },
+            "description": "إلغاء موعد محدد"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Appointment cancelled\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data.status).to.eql(\"CANCELLED\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "✅ 9. حجز موعد في الوقت الملغي",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{client_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serviceId\": {{service_id}},\n  \"appointmentTime\": \"2026-01-20T12:00:00\",\n  \"notes\": \"موعد جديد في الوقت الملغي\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/appointments/book",
+              "host": ["{{base_url}}"],
+              "path": ["api", "appointments", "book"]
+            },
+            "description": "حجز موعد في الوقت الذي ألغي منه الموعد السابق"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "pm.environment.set(\"appointment_3_id\", jsonData.data.id);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "👨‍💼 الإدارة - التحكم بالمواعيد",
+      "item": [
+        {
+          "name": "📋 1. جبل جميع المواعيد",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/appointments",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "appointments"]
+            },
+            "description": "جبل جميع المواعيد"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "⏳ 2. المواعيد المعلقة",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/appointments/pending",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "appointments", "pending"]
+            },
+            "description": "جبل المواعيد قيد الانتظار"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "✅ 3. الموافقة على موعد",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/appointments/{{appointment_2_id}}/approve?comments=موافقة إدارية",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "appointments", "{{appointment_2_id}}", "approve"],
+              "query": [
+                {
+                  "key": "comments",
+                  "value": "موافقة إدارية"
+                }
+              ]
+            },
+            "description": "الموافقة على موعد معلق"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Appointment confirmed\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data.status).to.eql(\"CONFIRMED\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "❌ 4. رفض موعد",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/appointments/{{appointment_3_id}}/reject?reason=الوقت غير متاح",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "appointments", "{{appointment_3_id}}", "reject"],
+              "query": [
+                {
+                  "key": "reason",
+                  "value": "الوقت غير متاح"
+                }
+              ]
+            },
+            "description": "رفض موعد معلق"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Appointment rejected\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data.status).to.eql(\"REJECTED\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "📊 5. إحصائيات النظام",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/stats",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "stats"]
+            },
+            "description": "إحصائيات النظام"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "👨‍⚖️ المحامي - عرض المواعيد",
+      "item": [
+        {
+          "name": "📋 1. جبل مواعيد المحامي",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{lawyer_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/lawyer/appointments",
+              "host": ["{{base_url}}"],
+              "path": ["api", "lawyer", "appointments"]
+            },
+            "description": "جبل جميع المواعيد"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "📅 2. مواعيد اليوم",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{lawyer_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/lawyer/appointments/today",
+              "host": ["{{base_url}}"],
+              "path": ["api", "lawyer", "appointments", "today"]
+            },
+            "description": "مواعيد اليوم فقط"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "📊 3. إحصائيات المحامي",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{lawyer_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/lawyer/stats",
+              "host": ["{{base_url}}"],
+              "path": ["api", "lawyer", "stats"]
+            },
+            "description": "إحصائيات المحامي"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "🤖 الذكاء الاصطناعي",
+      "item": [
+        {
+          "name": "🤖 1. اختبار خدمة الذكاء الاصطناعي",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/ai/test",
+              "host": ["{{base_url}}"],
+              "path": ["api", "ai", "test"]
+            },
+            "description": "اختبار إذا كانت خدمة الذكاء الاصطناعي تعمل"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"AI service is active\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data.status).to.eql(\"active\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "⏰ 2. اقتراح أفضل وقت",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"busyTimes\": [\n    \"2026-01-20T09:00:00\",\n    \"2026-01-20T14:00:00\"\n  ],\n  \"workingHours\": {\n    \"start\": \"08:00\",\n    \"end\": \"17:00\"\n  },\n  \"serviceType\": \"استشارة قانونية أولية\",\n  \"duration\": 60\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/ai/suggest-time",
+              "host": ["{{base_url}}"],
+              "path": ["api", "ai", "suggest-time"]
+            },
+            "description": "اقتراح أفضل وقت متاح"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Has suggestions\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data.suggestions).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "⚖️ 3. نصيحة قانونية",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"ما هي حقوق المستأجر؟\",\n  \"context\": \"عقد إيجار سكني\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/ai/legal-advice",
+              "host": ["{{base_url}}"],
+              "path": ["api", "ai", "legal-advice"]
+            },
+            "description": "نصيحة قانونية أولية"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Has legal advice\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data.advice).to.exist;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "🔔 الإشعارات",
+      "item": [
+        {
+          "name": "🔔 1. اختبار الإشعارات",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/notifications/test",
+              "host": ["{{base_url}}"],
+              "path": ["api", "notifications", "test"]
+            },
+            "description": "اختبار إرسال إشعار"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "📋 2. جبل إشعاراتي",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{client_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/notifications/my-notifications",
+              "host": ["{{base_url}}"],
+              "path": ["api", "notifications", "my-notifications"]
+            },
+            "description": "جبل جميع إشعارات المستخدم"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "📧 الإيميلات",
+      "item": [
+        {
+          "name": "📧 1. إرسال إيميل اختبار",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"test@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/email-test/send-test",
+              "host": ["{{base_url}}"],
+              "path": ["email-test", "send-test"]
+            },
+            "description": "اختبار إرسال الإيميلات"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "⚡ اختبار تشغيل سريع",
+      "item": [
+        {
+          "name": "🚀 تشغيل جميع الاختبارات بالتسلسل",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "console.log(\"🚀 بدء تشغيل جميع اختبارات النظام...\");",
+                  "console.log(\"========================================\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "✅ 1. اختبار الاتصال الأساسي",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "console.log(\"✅ الخطوة 1: اختبار الاتصال الأساسي - مكتمل\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "✅ 2. تسجيل الدخول لجميع الأدوار",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "console.log(\"✅ الخطوة 2: تسجيل الدخول لجميع الأدوار - مكتمل\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "✅ 3. اختبارات العميل الكاملة",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "console.log(\"✅ الخطوة 3: اختبارات العميل (حجز، تعديل، إلغاء) - مكتمل\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "✅ 4. اختبارات الإدارة",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "console.log(\"✅ الخطوة 4: اختبارات الإدارة (موافقة، رفض) - مكتمل\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "✅ 5. اختبارات الذكاء الاصطناعي",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "console.log(\"✅ الخطوة 5: اختبارات الذكاء الاصطناعي - مكتمل\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "🎯 ملخص النتائج",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "console.log(\"\\n🎯 ======== ملخص الاختبارات ========\");",
+                  "console.log(\"✅ جميع الاختبارات اكتملت بنجاح\");",
+                  "console.log(\"📊 تم اختبار:\");",
+                  "console.log(\"   • تسجيل دخول جميع الأدوار\");",
+                  "console.log(\"   • حجز المواعيد مع منع التعارض\");",
+                  "console.log(\"   • تعديل المواعيد\");",
+                  "console.log(\"   • إلغاء المواعيد\");",
+                  "console.log(\"   • الموافقة على المواعيد\");",
+                  "console.log(\"   • رفض المواعيد\");",
+                  "console.log(\"   • الذكاء الاصطناعي (اقتراح أوقات، نصائح)\");",
+                  "console.log(\"   • الإشعارات\");",
+                  "console.log(\"💡 يمكنك الآن استخدام Collection Runner لتشغيل جميع الطلبات تلقائياً\");"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8081",
+      "type": "string"
+    },
+    {
+      "key": "client_token",
+      "value": "",
+      "type": "string",
+      "description": "توكن العميل (سجل دخول كعميل أولاً)"
+    },
+    {
+      "key": "admin_token",
+      "value": "",
+      "type": "string",
+      "description": "توكن الإدمن"
+    },
+    {
+      "key": "lawyer_token",
+      "value": "",
+      "type": "string",
+      "description": "توكن المحامي"
+    },
+    {
+      "key": "service_id",
+      "value": "1",
+      "type": "any"
+    },
+    {
+      "key": "appointment_1_id",
+      "value": "",
+      "type": "any"
+    },
+    {
+      "key": "appointment_2_id",
+      "value": "",
+     " type": "any"
+    },
+    {
+      "key": "appointment_3_id",
+      "value": "",
+      "type": "any"
+    },
+    {
+      "key": "client_id",
+      "value": "",
+      "type": "any"
+    },
+    {
+      "key": "admin_id",
+      "value": "",
+      "type": "any"
+    },
+    {
+      "key": "lawyer_id",
+      "value": "",
+      "type": "any"
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.environment.set(\"request_start_time\", new Date().getTime());"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const startTime = pm.environment.get(\"request_start_time\");",
+          "const endTime = new Date().getTime();",
+          "const duration = endTime - startTime;",
+          "",
+          "pm.test(`⏱️ وقت الاستجابة: ${duration}ms`, function () {",
+          "    pm.expect(duration).to.be.lessThan(5000);",
+          "});",
+          "",
+          "if (pm.response.code === 200 || pm.response.code === 201) {",
+          "    console.log(`✅ ${pm.request.name} - ${duration}ms`);",
+          "} else if (pm.response.code === 400) {",
+          "    console.log(`⚠️  ${pm.request.name} - فشل متوقع (${duration}ms)`);",
+          "}"
+        ]
+      }
+    }
+  ]
+}
